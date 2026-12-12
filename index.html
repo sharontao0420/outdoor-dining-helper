@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outdoor Dining Helper prototype</title>
+<style>
+/* Plan: white cards on a light gray page, bold geometric type, one green for action, pills for every control, status carried by filled or tinted pills. */
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:200 800;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/plus-jakarta-sans@5.3.1/files/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2")}
+:root{color-scheme:light;--green-700:#0A7A3D;--green-800:#075F2F;--green-500:#12A150;--green-50:#E7F6EC;--ink:#17191C;--ink-2:#4A4F57;--ink-3:#636973;--line:#E6E8EB;--ctl:#8A9099;--bg:#F2F3F5;--surface:#FFFFFF;--orange:#9A4A00;--orange-500:#E07A0C;--orange-50:#FFF1E0;--red:#B3261B;--red-50:#FDECEA;--blue:#1B5FAE;--blue-50:#E8F1FB;--yellow:#FFD45C;--font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--sh-sheet:0 -8px 24px rgba(23,25,28,.16);--sh-float:0 6px 16px rgba(23,25,28,.14)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);font-size:16px;line-height:1.4;color:var(--ink);background:#E4E7EB}
+h1,h2,h3,p,ol,ul{margin:0}
+h1,h2,h3{text-wrap:balance}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.page{min-height:100%;display:flex;justify-content:center;align-items:flex-start;gap:32px;padding:24px}
+.device{width:390px;max-width:100%;height:min(844px,calc(100dvh - 48px));background:var(--bg);border-radius:24px;box-shadow:0 12px 32px rgba(23,25,28,.14);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.app-header{flex:0 0 auto;min-height:56px;display:flex;align-items:center;gap:4px;padding:4px 8px 4px 16px;background:var(--surface)}
+.app-header.has-back{padding-left:4px}
+.hd{display:flex;flex-direction:column;min-width:0}
+.app-name{font-size:16px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd-step{font-size:12px;font-weight:500;color:var(--ink-3)}
+.progress{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 12px;background:var(--surface)}
+.progress span{height:4px;border-radius:2px;background:#DDE1E5}
+.progress span.on{background:var(--green-500)}
+.icon-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;border-radius:50%;cursor:pointer;color:var(--ink);flex:0 0 auto}
+.icon-btn:hover{background:var(--bg)}
+.app-body{flex:1 1 auto;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.app-body.white{background:var(--surface);gap:16px}
+.app-footer{flex:0 0 auto;padding:12px 16px 12px;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.legal{font-size:12px;font-weight:500;color:var(--ink-3);text-align:center}
+.app-body > .legal{margin-top:auto;padding-top:8px}
+.h1{font-size:22px;font-weight:700;line-height:1.2}
+.h2{font-size:18px;font-weight:700;line-height:1.2}
+.qtitle{font-size:16px;font-weight:700;line-height:1.2}
+.sub{font-size:14px;font-weight:500;color:var(--ink-2)}
+.body14{font-size:14px;font-weight:500}
+.lbl{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+.btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:12px 48px;border-radius:999px;border:1px solid transparent;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;text-align:center}
+.btn-primary{background:var(--green-700);color:#fff}
+.btn-primary:hover{background:var(--green-800)}
+.btn-primary .go{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#fff;color:var(--green-700);display:flex;align-items:center;justify-content:center}
+.btn-secondary{background:var(--surface);color:var(--green-700);border-color:var(--green-700);padding:12px 24px}
+.btn-secondary:hover{background:var(--green-50)}
+.btn[disabled]{opacity:.6;cursor:default}
+.link-btn{background:none;border:0;padding:0;min-height:44px;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--green-700);cursor:pointer;text-decoration:none}
+.link-btn:hover{text-decoration:underline;text-underline-offset:3px}
+.qm{flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:var(--green-500);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+a.src{color:var(--green-700);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+a.src.blk{display:block;padding:12px 0;min-height:44px;text-decoration:none}
+a.src.blk svg{vertical-align:-2px;margin-left:8px}
+a.src.blk:hover{text-decoration:underline}
+.card{background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.illo{border-radius:16px;overflow:hidden;line-height:0;flex:0 0 auto}
+.illo svg{width:100%;height:auto;display:block}
+.field label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+.field label.biglabel{font-size:22px;font-weight:700;line-height:1.2;margin-bottom:4px}
+.field .hint{font-size:14px;font-weight:500;color:var(--ink-2);margin-bottom:12px}
+textarea,.input{width:100%;border:1px solid var(--ctl);border-radius:12px;background:var(--surface);padding:12px;font-size:16px;font-weight:500}
+textarea{min-height:104px;resize:vertical}
+.input{height:48px}
+.err{font-size:14px;font-weight:700;color:var(--red);display:flex;gap:8px;align-items:center;margin-top:8px}
+.rows{display:flex;flex-direction:column}
+.rowbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;cursor:pointer;font-size:14px;font-weight:600}
+.rowbtn:first-child{border-top:0}
+.rowbtn:hover .rtxt{color:var(--green-700)}
+.rowbtn .rtxt{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rowbtn .chev{flex:0 0 auto;color:var(--ink-3)}
+.badge{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:var(--green-50);color:var(--green-700);display:flex;align-items:center;justify-content:center}
+.qhead{display:flex;gap:12px;align-items:center}
+.qnum{flex:0 0 28px;height:28px;border-radius:50%;background:var(--green-700);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.opts{display:grid;gap:8px}
+.opts.c2{grid-template-columns:1fr 1fr}
+.opts.c3{grid-template-columns:1fr 1fr 1fr}
+.opts.c5{grid-template-columns:repeat(4,1fr)}
+.opts.c5 .opt:last-child{grid-column:1/-1}
+.opt{min-height:44px;padding:8px 12px;border:1px solid var(--ctl);border-radius:999px;background:var(--surface);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;text-align:center}
+.opt:hover{border-color:var(--green-700)}
+.opt[aria-checked="true"]{border:2px solid var(--green-700);background:var(--green-50);color:var(--green-700);font-weight:700}
+.subq{display:flex;flex-direction:column;gap:8px}
+.subq + .subq{border-top:1px solid var(--line);padding-top:12px}
+.size-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.live{font-size:14px;font-weight:500;color:var(--ink-2)}
+.live b{color:var(--ink);font-weight:700}
+.note{font-size:14px;font-weight:500;color:var(--ink-2);background:var(--bg);border-radius:12px;padding:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:4px 8px;border-radius:999px;min-height:24px;white-space:nowrap;align-self:flex-start;border:0}
+.chip svg{flex:0 0 auto}
+.chip.ok{background:var(--green-700);color:#fff}
+.chip.info{background:var(--blue-50);color:var(--blue)}
+.chip.warn{background:var(--orange-50);color:var(--orange)}
+.chip.mute{background:#ECEEF1;color:#3F444B}
+.chip.bad{background:var(--red-50);color:var(--red)}
+.doc .chip{align-self:center}
+.chip-btn{background:none;border:0;padding:0;min-height:44px;display:inline-flex;align-items:center;cursor:pointer;border-radius:999px}
+.readline{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--ink-3)}
+.top{background:var(--surface);margin:-16px -16px 0;padding:16px 16px 0;display:flex;flex-direction:column;gap:12px}
+.assume{display:flex;flex-wrap:wrap;gap:8px}
+.achip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:8px 12px;border:1px solid var(--ctl);border-radius:999px;background:var(--surface);font-size:14px;font-weight:600;cursor:pointer}
+.achip:hover{border-color:var(--green-700)}
+.achip svg{color:var(--green-700)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);margin:0 -16px;padding:0 8px}
+.tab{min-height:44px;background:none;border:0;border-bottom:3px solid transparent;font-size:14px;font-weight:600;color:var(--ink-3);cursor:pointer;padding:0 4px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--green-500);font-weight:700}
+.panel{display:flex;flex-direction:column;gap:12px;animation:fade .15s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.result{display:flex;gap:12px;align-items:flex-start}
+.result .ric{flex:0 0 40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.ric.ok{background:var(--green-500)}.ric.warn{background:var(--orange-500)}.ric.bad{background:var(--red)}
+.checks{list-style:none;padding:0;display:flex;flex-direction:column}
+.checks li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.dotic{flex:0 0 20px;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.c-ok{background:var(--green-500)}.c-bad{background:var(--red)}.c-q{background:var(--orange-500)}
+.lines{display:flex;flex-direction:column}
+.line{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:12px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.line:first-child{border-top:0;padding-top:0}
+.line .amt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.line small{display:block;font-size:12px;font-weight:500;color:var(--ink-3)}
+.totalbox{background:var(--bg);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.totalbox .tl{font-size:14px;font-weight:700;color:var(--ink-2)}
+.totalbox .big{font-size:28px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.total .big{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.banner{display:flex;flex-direction:column;gap:12px;background:var(--red-50);color:#7A1F18;border-radius:16px;padding:16px;font-size:14px;font-weight:600}
+.warncard{background:var(--orange-50);color:#5E3800;border-radius:16px;padding:16px;font-size:14px;font-weight:600;display:flex;gap:12px;align-items:flex-start}
+.warncard .dotic{margin-top:0}
+.wait{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wait > div{background:var(--bg);border-radius:12px;padding:12px}
+.wait > div.meas{background:var(--orange-50)}
+.wait .fig{font-size:28px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wait .fig span{font-size:14px;font-weight:700}
+.wait .cap{font-size:12px;font-weight:500;color:var(--ink-2)}
+.rule{height:176px;gap:8px}
+.rule .rt{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule .rs{font-size:14px;font-weight:500;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rule .link-btn{margin-top:auto;align-self:flex-start}
+.rule.flash{outline:3px solid var(--orange-500);outline-offset:2px}
+.doc{display:flex;align-items:center;gap:12px;padding:4px 0;border-top:1px solid var(--line);min-height:56px}
+.doc:first-child{border-top:0}
+.doc .dn{flex:0 0 20px;font-size:14px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.doc .dl{flex:1 1 auto;font-size:14px;font-weight:600;min-width:0}
+.doc .dl small{display:block;font-size:12px;font-weight:500;color:var(--ink-3)}
+.cbx{flex:0 0 44px;height:44px;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.cbx span{width:24px;height:24px;border:2px solid var(--ctl);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+.cbx[aria-checked="true"] span{background:var(--green-500);border-color:var(--green-500)}
+.count{font-size:12px;font-weight:700;background:var(--green-50);color:var(--green-700);padding:4px 8px;border-radius:999px;white-space:nowrap}
+.plain{padding-left:20px;font-size:14px;font-weight:500;display:flex;flex-direction:column;gap:8px}
+.qa{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.qa .q{font-size:14px;font-weight:700}
+.qa .a{font-size:14px;font-weight:500;color:var(--ink-2)}
+.ask-row{display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:end}
+.ask-row .input{border-radius:999px;padding:12px 16px;background:var(--bg)}
+.send{width:48px;height:48px;border-radius:50%;border:0;background:var(--green-700);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.send:hover{background:var(--green-800)}
+.steps{list-style:none;padding:0;display:flex;flex-direction:column}
+.step{position:relative;display:grid;grid-template-columns:28px 1fr;column-gap:12px;row-gap:8px;padding-bottom:16px;font-size:14px;font-weight:600;align-items:center}
+.step::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--green-500)}
+.step:last-child::before{display:none}
+.step .node{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:var(--green-500)}
+.step.active .node{background:none;border:3px solid #DDE1E5;border-top-color:var(--green-500);animation:spin .8s linear infinite}
+.step.active::before{background:#DDE1E5}
+.step .skel{grid-column:2}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{height:56px;border-radius:12px;background:linear-gradient(90deg,#ECEEF1 25%,#F6F7F8 50%,#ECEEF1 75%);background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}
+.pending{display:flex;gap:12px;align-items:center;font-size:14px;font-weight:600}
+.pending .node{flex:0 0 20px;width:20px;height:20px;border-radius:50%;border:3px solid #DDE1E5;border-top-color:var(--green-500);animation:spin .8s linear infinite}
+.overlay{position:absolute;inset:0;background:rgba(23,25,28,.5);display:flex;align-items:flex-end;z-index:20}
+.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:var(--sh-sheet);padding:0 16px 24px;display:flex;flex-direction:column;gap:12px;animation:up .2s cubic-bezier(.2,0,0,1)}
+@keyframes up{from{transform:translateY(32px);opacity:.6}to{transform:none;opacity:1}}
+.grab{width:36px;height:4px;border-radius:2px;background:#C9CED4;margin:8px auto 0;flex:0 0 auto}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-right:-8px}
+.band{height:8px;background:var(--bg);margin:4px -16px;flex:0 0 auto}
+.srcitem{border-top:1px solid var(--line);padding:12px 0 0;display:flex;flex-direction:column;gap:4px}
+.srcitem:first-of-type{border-top:0;padding-top:0}
+.srcitem .sn{font-size:14px;font-weight:700}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp > div{background:var(--bg);border-radius:12px;padding:12px;font-size:14px;font-weight:600}
+.cmp > div.b{background:var(--orange-50)}
+.cmp b{display:block;font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:4px}
+.toast{position:absolute;left:16px;right:16px;bottom:112px;z-index:15;background:var(--ink);color:#fff;border-radius:12px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;box-shadow:var(--sh-float)}
+.toast .tx{flex:1 1 auto;display:flex;align-items:center;gap:8px}
+.toast .tx svg{color:#6FE3A0}
+.toast button{min-height:44px;padding:0 12px;background:none;border:0;color:#6FE3A0;font-size:14px;font-weight:700;cursor:pointer}
+.sumtxt{width:100%;min-height:160px;font-size:12px}
+.demo{width:296px;flex:0 0 296px;background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:16px;position:sticky;top:24px}
+.demo-group{display:flex;flex-direction:column;gap:8px}
+.demo-btn{min-height:44px;padding:8px 16px;border:1px solid var(--ctl);border-radius:999px;background:var(--surface);font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.demo-btn:hover{border-color:var(--green-700)}
+.demo-btn[aria-pressed="true"]{border:2px solid var(--green-700);background:var(--green-50);color:var(--green-700);font-weight:700}
+.demo-state{font-size:12px;font-weight:500;color:var(--ink-2);background:var(--bg);border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.demo-fab{display:none;position:fixed;top:12px;right:12px;z-index:40;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ctl);background:var(--surface);box-shadow:var(--sh-float);font-size:14px;font-weight:700;cursor:pointer}
+@media (max-width:1023px){.demo{display:none}.demo-fab{display:block}}
+@media (max-width:480px){.page{padding:0}.device{width:100%;height:100dvh;border-radius:0;box-shadow:none}.app-header{padding-right:96px}}
+</style>
+
+<div class="page">
+  <main class="device" id="device" aria-label="Outdoor Dining Helper"></main>
+  <aside class="demo" id="demoPanel" aria-label="Demo controls"></aside>
+</div>
+<button class="demo-fab" id="demoFab" type="button" data-action="open-demo">Demo</button>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- data ---------- */
+var READ_AT = "Dec 12, 2026, 1:30 PM";
+var LICENSE = 1050;
+var DEPOSIT = { sidewalk: 1500, roadway: 2500 };
+var RATES = {
+  sidewalk: [6, 10, 18, 31],
+  roadwayYearRound: [6, 10, 18, 31],
+  roadwaySeasonal: [5, 8, 14, 25]
+};
+var TYPE_LABEL = { sidewalk: "Sidewalk", roadwaySeasonal: "Roadway, April to November", roadwayYearRound: "Roadway, year-round" };
+var HAPPY_QUERY = "I run a cafe in Bed-Stuy. Can I put a few tables on the sidewalk, and what will it cost me?";
+var EXAMPLES = [
+  { text: HAPPY_QUERY, preset: { cafeType: "sidewalk", length: 20, width: 6 } },
+  { text: "We have a roadway cafe out front. Can we keep it up all winter now?", preset: { cafeType: "roadwayYearRound", length: 20, width: 8 } },
+  { text: "What documents do I need to apply for a sidewalk cafe?", preset: { cafeType: "sidewalk", length: 20, width: 6 } }
+];
+var SOURCES = {
+  s1: { name: "Dining Out NYC, Apply", date: "", url: "https://www.diningoutnyc.info/apply" },
+  s2: { name: "Dining Out NYC, Fees", date: "", url: "https://www.diningoutnyc.info/apply/fees" },
+  s3: { name: "Dining Out NYC, Public hearing process", date: "", url: "https://www.diningoutnyc.info/apply/publichearing" },
+  s4: { name: "Dining Out NYC, Forms and documents", date: "", url: "https://www.diningoutnyc.info/apply/forms" },
+  s5: { name: "Dining Out NYC, FAQ", date: "", url: "https://www.diningoutnyc.info/faq" },
+  s6: { name: "NYC Comptroller, processing times investigation", date: "Oct 27, 2026", url: "https://comptroller.nyc.gov/reports/investigation-of-processing-times-in-dots-dining-out-nyc-program/" },
+  s7: { name: "Mayor's Office", date: "Aug 31, 2026", url: "https://www.nyc.gov/mayors-office/news/2026/08/mayor-mamdani-signs-bill-making-year-round-outdoor-dining-a-perm" },
+  s8: { name: "Mayor's Office", date: "July 20, 2026", url: "https://www.nyc.gov/mayors-office/news/2026/07/mayor-mamdani-announces--open-for-small-business---over-50-refor" },
+  s9: { name: "Ballotpedia News", date: "Oct 20, 2026", url: "https://news.ballotpedia.org/2026/10/20/new-york-city-voters-to-decide-five-charter-amendments-on-permitting-contracting-and-other-government-processes-on-nov-3/" },
+  s10: { name: "VINnews", date: "Nov 3, 2026", url: "https://vinnews.com/2026/11/03/nyc-voters-approve-all-five-ballot-proposals-backing-mamdani-backed-government-reforms/" }
+};
+var PORTAL = "https://diningout.nyc.gov/application/";
+var PROGRAM_EMAIL = "diningoutnyc@dot.nyc.gov";
+var HEALTH_PHONE = "646-632-6253";
+var RULES = [
+  { id: "r1", title: "Year-round roadway cafes", status: "In effect",
+    summary: "With a year-round license, a roadway cafe no longer comes down from Nov 30 to Mar 31.",
+    detail: "Signed into law Aug 31, 2026. With a year-round license, a roadway cafe no longer comes down from Nov 30 to Mar 31.",
+    why: "The mayor signed it into law on Aug 31, 2026, and the program site lists the year-round license.", sources: ["s7", "s1"] },
+  { id: "r2", title: "Winter setups for roadway cafes", status: "Rules not published",
+    summary: "The Transportation Department is writing the winter rules. The program FAQ says to check back.",
+    detail: "The Transportation Department is writing the winter rules. The program FAQ says to check back.",
+    why: "The department has said the rules are coming, and none were on the pages read.", sources: ["s7", "s5"] },
+  { id: "r3", title: "Public hearings", status: "Pages disagree",
+    summary: "Voters made hearings optional on Nov 3. City pages still say every roadway cafe needs one.",
+    detail: "On Nov 3, 2026, voters approved making hearings optional. No start date was found. The program's hearing page still says every roadway cafe needs one, and the fees page still lists a $500 to $900 notice cost.",
+    why: "Two official sources say different things, and no start date was found for the change.", sources: ["s3", "s2", "s9", "s10"] },
+  { id: "r4", title: "City Council review of sidewalk cafes", status: "Approved, start date not set",
+    summary: "The Nov 3 vote also ends the Council's authority to reject sidewalk cafe licenses.",
+    detail: "The Nov 3 vote also ends the Council's authority to reject sidewalk cafe licenses.",
+    why: "Voters approved it on Nov 3, 2026. No start date was found.", sources: ["s9", "s10"] },
+  { id: "r5", title: "Mayor's sign-off for sidewalk cafes", status: "In effect",
+    summary: "Waived on July 20, 2026. Sidewalk cafes no longer wait on this step.",
+    detail: "Waived on July 20, 2026. Sidewalk cafes no longer wait on this step.",
+    why: "The Mayor's Office announced the waiver on July 20, 2026, effective right away.", sources: ["s8"] }
+];
+var DOCS = [
+  { id: "d1", label: "Site plan form", hint: "One per frontage" },
+  { id: "d2", label: "IRS tax ID letter" },
+  { id: "d3", label: "NYC Substitute W-9" },
+  { id: "d4", label: "Applicant affirmation" },
+  { id: "d5", label: "Tax affirmation" },
+  { id: "d6", label: "Property owner consent" },
+  { id: "d7", label: "Pest control certification" },
+  { id: "d8", label: "Insurance acknowledgement" },
+  { id: "d9", label: "Authorized representative form", reason: "Only if someone applies for you." },
+  { id: "d10", label: "Cellar or basement door certification", hint: "Requires a registered design professional", reason: "Only if seating sits over a cellar door." }
+];
+var READY_ITEMS = ["Health Department permit number", "EIN", "An emergency contact", "Five photos of the frontage", "Sidewalk width from curb to property line", "Frontage length", "Cafe length and width"];
+var READING_LINES = ["Reading the Apply page", "Reading Fees", "Reading Public hearing process", "Checking what changed since Aug 31", "Comparing pages for conflicts", "Done. 10 sources read at " + READ_AT];
+var SUGGESTED = ["Can I enclose and heat my roadway cafe this winter?", "Do I still need a public hearing?", "Can I use staff tips to cover the fee?"];
+var STATUS_STYLE = {
+  "In effect": ["ok", "checkCircle"],
+  "Approved, start date not set": ["info", "clock"],
+  "Pages disagree": ["warn", "alert"],
+  "Rules not published": ["mute", "dots"],
+  "Outside what I cover": ["mute", "slash"]
+};
+var STEP_OF = { ask: 1, details: 2, reading: 2, answer: 3, summary: 4 };
+
+/* ---------- state ---------- */
+function defaultAnswers(){
+  return { cafeType: "sidewalk", length: 20, width: 6, sqft: 120, sector: 1, alcohol: "no", groundFloor: "yes", streetAccess: "yes", healthPermit: "yes", venueOther: "no", locationClear: "yes", cellarDoor: "no" };
+}
+var state = {
+  stage: "ask", query: HAPPY_QUERY, answers: defaultAnswers(), activeTab: "eligibility", openRuleId: null,
+  checked: {}, thread: [], demoState: "normal", lastChange: null, toast: null,
+  sheet: null, readingStep: 0, askError: false, followDraft: "", followPending: null, copyState: "idle", retrying: false, sheetSize: null, flashRule: null
+};
+var timers = { reading: null, toast: null, follow: null, copy: null, retry: null, flash: null };
+var lastStage = null, lastTab = null, lastSheet = null, focusSel = null, afterRender = null;
+var askSeq = 0;
+
+/* ---------- helpers ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function money(n){ return "$" + Number(n).toLocaleString("en-US"); }
+function isRoad(a){ return a.cafeType !== "sidewalk"; }
+function consentFee(type, sqft, sector){ return sqft * RATES[type][sector - 1]; }
+function cost(a){
+  var road = isRoad(a), sqft = a.sqft;
+  if (!sqft || sqft <= 0) return { ready: false, reason: "size", road: road, sqft: sqft };
+  if (a.sector === "unsure") return { ready: false, reason: "sector", road: road, sqft: sqft };
+  var rate = RATES[a.cafeType][a.sector - 1];
+  var consent = consentFee(a.cafeType, sqft, a.sector);
+  var deposit = road ? DEPOSIT.roadway : DEPOSIT.sidewalk;
+  return { ready: true, road: road, sqft: sqft, rate: rate, consent: consent, deposit: deposit, yearOne: LICENSE + deposit + consent, later: consent };
+}
+function locationLabel(a){ return isRoad(a) ? "Clear of No Standing zones, bus stops, and bus lanes" : "Clear of the curb zone and the walking path"; }
+function eligibility(a){
+  var fails = [];
+  if (a.groundFloor === "no") fails.push("On the ground floor");
+  if (a.streetAccess === "no") fails.push("Visible and reachable from the street");
+  if (a.healthPermit === "no") fails.push("Operating under a Health Department food permit");
+  if (a.locationClear === "no") fails.push(locationLabel(a));
+  if (fails.length) return { key: "fail", label: "Does not meet the stated tests", fails: fails };
+  if (a.locationClear === "unsure") return { key: "unsure", label: "Cannot tell from here", fails: [] };
+  return { key: "pass", label: "Meets the stated tests", fails: [] };
+}
+function neededDocs(a){ return DOCS.filter(function(d){ return d.id === "d9" ? false : d.id === "d10" ? a.cellarDoor === "yes" : true; }); }
+function skippedDocs(a){ return DOCS.filter(function(d){ return d.id === "d9" || (d.id === "d10" && a.cellarDoor !== "yes"); }); }
+function readyCount(a){ return neededDocs(a).filter(function(d){ return state.checked[d.id]; }).length; }
+function yearOneText(c){ return c.road ? money(c.yearOne + 500) + " to " + money(c.yearOne + 900) : money(c.yearOne); }
+function answerFor(q){
+  var t = q.toLowerCase();
+  function has(list){ return list.some(function(k){ return t.indexOf(k) !== -1; }); }
+  if (has(["heat", "enclose", "winter"])) return { status: "Rules not published", answer: "The winter rules are not published yet, so I can't tell you what is allowed. The Transportation Department is writing them. Last checked " + READ_AT + ". You can ask at " + PROGRAM_EMAIL + "." };
+  if (has(["hearing"])) return { status: "Pages disagree", answer: "City pages still say a roadway cafe needs a hearing. Voters made hearings optional on Nov 3, and I found no start date. Budget for the $500 to $900 notice until the city confirms." };
+  if (has(["tips", "wage", "schedule", "staff"])) return { status: "Outside what I cover", answer: "That is a labor question. I only cover the outdoor dining application. A state labor office or an employment lawyer can answer it." };
+  return { status: "Outside what I cover", answer: "I can't answer that from the pages I read. I cover eligibility, cost, rule changes, and documents for outdoor dining." };
+}
+var ICONS = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.5"/>',
+  bang: '<path d="M12 6v8"/><path d="M12 18v.5"/>',
+  dots: '<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
+  slash: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
+  fwd: '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
+  chev: '<path d="M9 5l7 7-7 7"/>',
+  ext: '<path d="M14 5h5v5"/><path d="M19 5l-8 8"/><path d="M11 7H6v11h11v-5"/>',
+  edit: '<path d="M4 20h4L18 10l-4-4L4 16z"/>',
+  q: '<path d="M9 9.5a3 3 0 1 1 4.2 2.7c-.8.5-1.2 1-1.2 2"/><path d="M12 17.5v.5"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>',
+  chat: '<path d="M5 6h14v10H10l-5 4z"/>',
+  send: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>'
+};
+function icon(name, size, sw){ size = size || 16; return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + "</svg>"; }
+function chip(status){ var s = STATUS_STYLE[status] || ["mute", "dots"]; return '<span class="chip ' + s[0] + '">' + icon(s[1], 14) + esc(status) + "</span>"; }
+function readLine(){ return '<p class="readline">' + icon("clock", 14) + "Read from city pages on " + READ_AT + "</p>"; }
+function srcLinks(ids){ return ids.map(function(id){ var s = SOURCES[id]; return '<a class="src blk" href="' + s.url + '" target="_blank" rel="noopener">' + esc(s.name) + (s.date ? ", " + s.date : "") + icon("ext", 14) + "</a>"; }).join(""); }
+function optBtn(field, value, label, cur, extra){ return '<button type="button" class="opt" role="radio" aria-checked="' + (String(cur) === String(value)) + '" data-action="opt" data-field="' + field + '" data-value="' + value + '"' + (extra || "") + ">" + (String(cur) === String(value) ? icon("check", 14, 3) : "") + esc(label) + "</button>"; }
+function yesNo(field, cur, withUnsure){ var h = optBtn(field, "yes", "Yes", cur) + optBtn(field, "no", "No", cur); if (withUnsure) h += optBtn(field, "unsure", "Not sure", cur); return '<div class="opts ' + (withUnsure ? "c3" : "c2") + '" role="radiogroup">' + h + "</div>"; }
+function legal(){ return '<p class="legal">Unofficial. Not affiliated with the City of New York. Information only, not legal advice.</p>'; }
+function dot(kind){ var m = { ok: ["c-ok", "check"], bad: ["c-bad", "x"], q: ["c-q", "q"], warn: ["c-q", "bang"] }[kind]; return '<span class="dotic ' + m[0] + '">' + icon(m[1], 12, 3) + "</span>"; }
+function illo(){
+  return '<div class="illo" aria-hidden="true"><svg viewBox="0 0 358 148" xmlns="http://www.w3.org/2000/svg"><rect width="358" height="148" fill="#FFD45C"/><rect y="116" width="358" height="32" fill="#F2B632"/><rect y="116" width="358" height="4" fill="#E0A21F"/>' +
+    '<rect x="28" y="36" width="124" height="80" rx="6" fill="#fff"/><rect x="48" y="66" width="30" height="50" rx="4" fill="#0A7A3D"/><circle cx="72" cy="92" r="2" fill="#fff"/><rect x="90" y="62" width="48" height="32" rx="4" fill="#CFEFDB"/><path d="M90 78h48" stroke="#fff" stroke-width="2"/>' +
+    '<path d="M20 30h140l-6 20H26z" fill="#12A150"/><path d="M26 50a9 9 0 0 0 18 0a9 9 0 0 0 18 0a9 9 0 0 0 18 0a9 9 0 0 0 18 0a9 9 0 0 0 18 0a9 9 0 0 0 18 0a9 9 0 0 0 18 0a8 8 0 0 0 8 0" fill="#fff"/>' +
+    '<path d="M196 66q44-48 88 0z" fill="#12A150"/><path d="M218 66q22-40 44 0z" fill="#0A7A3D"/><rect x="238.500" y="26" width="3" height="90" rx="1.500" fill="#17191C"/><rect x="214" y="92" width="52" height="6" rx="3" fill="#fff"/>' +
+    '<rect x="192" y="96" width="14" height="20" rx="4" fill="#E0731A"/><rect x="274" y="96" width="14" height="20" rx="4" fill="#E0731A"/>' +
+    '<rect x="310" y="96" width="26" height="20" rx="4" fill="#B8651C"/><circle cx="323" cy="78" r="20" fill="#0A7A3D"/><circle cx="314" cy="70" r="5" fill="#12A150"/>' +
+    '<path d="M172 28v10M167 33h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M296 30v8M292 34h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>';
+}
+
+/* ---------- question blocks (shared by Details and edit sheets) ---------- */
+function qBlock(q, a, inSheet){
+  if (q === "q1") return '<div class="opts" role="radiogroup" aria-label="Cafe type">' + optBtn("cafeType", "sidewalk", TYPE_LABEL.sidewalk, a.cafeType) + optBtn("cafeType", "roadwaySeasonal", TYPE_LABEL.roadwaySeasonal, a.cafeType) + optBtn("cafeType", "roadwayYearRound", TYPE_LABEL.roadwayYearRound, a.cafeType) + "</div>";
+  if (q === "q2") {
+    var L = inSheet ? state.sheetSize.length : a.length, W = inSheet ? state.sheetSize.width : a.width, p = inSheet ? "sheet" : "";
+    return '<div class="size-row"><div class="field"><label for="' + p + 'len">Length (ft)</label><input class="input" id="' + p + 'len" type="number" inputmode="decimal" min="1" max="200" step="1" value="' + L + '" data-input="' + p + 'length"></div><div class="field"><label for="' + p + 'wid">Width (ft)</label><input class="input" id="' + p + 'wid" type="number" inputmode="decimal" min="1" max="200" step="1" value="' + W + '" data-input="' + p + 'width"></div></div><p class="live" aria-live="polite">Cafe size: <b id="' + p + 'sqftLive">' + (L * W || 0) + " sq ft</b></p>" + (inSheet ? '<button type="button" class="btn btn-primary" data-action="save-size">Save size</button>' : "");
+  }
+  if (q === "q3") return '<div class="opts c5" role="radiogroup" aria-label="Fee sector">' + [1, 2, 3, 4].map(function(n){ return optBtn("sector", n, String(n), a.sector); }).join("") + optBtn("sector", "unsure", "Not sure", a.sector) + "</div>" + (a.sector === "unsure" ? '<p class="note">Your sector sets the yearly fee. Find it on the map on the city\'s <a class="src" href="' + SOURCES.s2.url + '" target="_blank" rel="noopener">Fees page</a>, then pick it here.</p>' : "");
+  if (q === "q4") return yesNo("alcohol", a.alcohol, false);
+  return "";
+}
+var Q_TITLES = { q1: "What kind of cafe?", q2: "How big will it be?", q3: "Which fee sector are you in?", q4: "Do you serve alcohol?" };
+
+/* ---------- stages ---------- */
+function header(){
+  var back = state.stage !== "ask", n = STEP_OF[state.stage], segs = "";
+  for (var i = 1; i <= 4; i++) segs += '<span' + (i <= n ? ' class="on"' : "") + "></span>";
+  return '<header class="app-header' + (back ? " has-back" : "") + '">' + (back ? '<button type="button" class="icon-btn" data-action="back" aria-label="Back">' + icon("back", 22) + "</button>" : "") + '<div class="hd"><span class="app-name">Outdoor Dining Helper</span><span class="hd-step">Step ' + n + ' of 4</span></div></header><div class="progress" role="img" aria-label="Step ' + n + ' of 4">' + segs + "</div>";
+}
+function cta(action, label, ic){ return '<button type="button" class="btn btn-primary" data-action="' + action + '">' + (ic ? icon(ic, 16) : "") + label + '<span class="go">' + icon("fwd", 16, 2.500) + "</span></button>"; }
+function viewAsk(){
+  return '<div class="app-body white">' + illo() +
+    '<div class="field"><label for="query" class="biglabel">What do you want to do?</label><p class="hint">Tell me in your own words. I check eligibility, cost, and which rules are still changing.</p><textarea id="query" data-input="query" aria-describedby="askErr">' + esc(state.query) + "</textarea>" +
+    '<p class="err" id="askErr" role="alert"' + (state.askError ? "" : " hidden") + ">" + dot("warn") + "Tell me what you want to do first.</p></div>" +
+    '<div><p class="lbl">Or start from an example</p><div class="rows">' + EXAMPLES.map(function(e, i){ return '<button type="button" class="rowbtn example" data-action="example" data-i="' + i + '"><span class="badge">' + icon("chat", 18) + '</span><span class="rtxt">' + esc(e.text) + '</span><span class="chev">' + icon("chev", 18) + "</span></button>"; }).join("") + "</div></div></div>" +
+    '<div class="app-footer">' + cta("check-options", "Check my options") + legal() + "</div>";
+}
+function qCard(n, title, inner){ return '<section class="card" id="qc' + n + '"><div class="qhead"><span class="qnum">' + n + '</span><h2 class="qtitle">' + title + "</h2></div>" + inner + "</section>"; }
+function viewDetails(){
+  var a = state.answers;
+  var locQ = isRoad(a) ? "Is the spot clear of No Standing zones, bus stops, and bus lanes?" : "Is the spot clear of the curb zone and the walking path?";
+  return '<div class="app-body"><div class="top" style="padding-bottom:16px;margin-bottom:4px"><h1 class="h1">A few details</h1><p class="sub">I filled these in as a starting point. Change any that are wrong.</p></div>' +
+    qCard(1, Q_TITLES.q1, qBlock("q1", a)) + qCard(2, Q_TITLES.q2, qBlock("q2", a)) + qCard(3, Q_TITLES.q3, qBlock("q3", a)) + qCard(4, Q_TITLES.q4, qBlock("q4", a)) +
+    qCard(5, "Three basics", '<div class="subq"><p class="body14">Is it on the ground floor?</p>' + yesNo("groundFloor", a.groundFloor) + '</div><div class="subq"><p class="body14">Is it visible and reachable from the street?</p>' + yesNo("streetAccess", a.streetAccess) + '</div><div class="subq"><p class="body14">Do you operate under a Health Department food permit?</p>' + yesNo("healthPermit", a.healthPermit) + "</div>") +
+    qCard(6, "Is your Health Department permit listed as venue type \"Other\"?", yesNo("venueOther", a.venueOther, true)) +
+    qCard(7, "The spot itself", '<div class="subq"><p class="body14">' + locQ + "</p>" + yesNo("locationClear", a.locationClear, true) + '</div><div class="subq"><p class="body14">Will any seating sit over a cellar door?</p>' + yesNo("cellarDoor", a.cellarDoor) + "</div>") +
+    "</div>" +
+    '<div class="app-footer">' + cta("see-answer", "See my answer") + legal() + "</div>";
+}
+function viewReading(){
+  var step = state.readingStep, h = "";
+  READING_LINES.forEach(function(line, i){
+    if (i > step) return;
+    var done = i < step || i === READING_LINES.length - 1;
+    h += '<li class="step ' + (done ? "done" : "active") + '"><span class="node">' + (done ? icon("check", 14, 3) : "") + "</span><span>" + esc(line) + "</span>" + (done ? "" : '<div class="skel" aria-hidden="true"></div>') + "</li>";
+  });
+  return '<div class="app-body white"><div><h1 class="h1">Reading the city\'s pages</h1><p class="sub" style="margin-top:4px">Every figure and rule comes from a page read just now.</p></div><ol class="steps" role="status" aria-live="polite">' + h + "</ol>" + legal() + "</div>";
+}
+function panelEligibility(a){
+  var e = eligibility(a), cls = e.key === "pass" ? "ok" : e.key === "fail" ? "bad" : "warn", ic = e.key === "pass" ? "check" : e.key === "fail" ? "x" : "q";
+  var blurb = e.key === "pass" ? "Your answers match the tests the city lists. The Transportation Department decides after you apply." : e.key === "fail" ? "One or more of your answers does not match the tests the city lists." : "I can't see your curb, so I can't check the location test. The other tests match your answers.";
+  function row(label, val){ return "<li>" + dot(val === "yes" ? "ok" : val === "no" ? "bad" : "q") + "<span>" + esc(label) + (val === "unsure" ? " (not sure)" : "") + "</span></li>"; }
+  var h = '<section class="card"><div class="result"><span class="ric ' + cls + '">' + icon(ic, 22, 3) + '</span><div><h2 class="h2">' + e.label + '</h2><p class="sub" style="margin-top:4px">' + blurb + "</p></div></div>" +
+    '<ul class="checks">' + row("On the ground floor", a.groundFloor) + row("Visible and reachable from the street", a.streetAccess) + row("Operating under a Health Department food permit", a.healthPermit) + row(locationLabel(a), a.locationClear) + "</ul>" +
+    (isRoad(a) ? '<p class="sub">The city\'s list of places a roadway cafe cannot go is longer than these three.</p>' : "") + readLine() + "<div>" + srcLinks(["s1"]) + "</div></section>";
+  if (e.key === "fail") h += '<section class="card"><h3 class="qtitle">What would need to change</h3><ul class="plain">' + e.fails.map(function(f){ return "<li>" + esc(f) + "</li>"; }).join("") + '</ul><button type="button" class="btn btn-secondary" data-action="change-answers">Change my answers</button></section>';
+  if (e.key === "unsure") h += '<section class="card"><h3 class="qtitle">What to look for at the curb</h3><ul class="plain">' + (isRoad(a) ? "<li>Curb signs. A roadway cafe cannot sit in a No Standing zone, a bus stop, or a bus lane.</li><li>The city's list has more places than these.</li>" : "<li>The strip of sidewalk along the curb. A sidewalk cafe cannot sit there.</li><li>The path people walk in. It has to stay clear.</li>") + '</ul><p class="body14">Not sure after looking? Ask the program: <a class="src" href="mailto:' + PROGRAM_EMAIL + '">' + PROGRAM_EMAIL + '</a></p><button type="button" class="btn btn-secondary" data-action="change-answers">Change my answers</button></section>';
+  if (a.venueOther === "yes") h += '<div class="warncard">' + dot("warn") + "<span>The city's portal rejects permits listed as venue type Other. Ask the Health Department to update it before you apply: " + HEALTH_PHONE + ".</span></div>";
+  if (a.venueOther === "unsure") h += '<div class="warncard">' + dot("warn") + "<span>Check the venue type on your Health Department permit. The city's portal rejects permits listed as Other. Health Department permit records: " + HEALTH_PHONE + ".</span></div>";
+  return h;
+}
+function panelCost(a){
+  var c = cost(a), h = "";
+  if (state.demoState === "sourceDown") h += '<div class="banner" role="alert"><span>Couldn\'t reach the Fees page. Showing figures read on ' + READ_AT + '.</span><button type="button" class="btn btn-secondary" data-action="retry-source"' + (state.retrying ? " disabled" : "") + ">" + (state.retrying ? "Trying again" : "Try again") + "</button></div>";
+  if (!c.ready && c.reason === "sector") return h + '<section class="card"><h2 class="h2">Pick a sector to see your total</h2><p class="sub">Your sector sets the yearly fee. Find it on the map on the city\'s <a class="src" href="' + SOURCES.s2.url + '" target="_blank" rel="noopener">Fees page</a>.</p>' + qBlock("q3", { sector: a.sector }) + "</section>";
+  if (!c.ready) return h + '<section class="card"><h2 class="h2">Enter a size to see your total</h2><button type="button" class="btn btn-secondary" data-action="chip-edit" data-q="q2">Set the size</button></section>';
+  h += '<section class="card"><h2 class="h2">What it costs</h2>' +
+    '<div class="totalbox"><span class="tl">Year 1</span><span class="big" id="yearOne">' + yearOneText(c) + '</span><div class="total"><span class="sub">Years 2 to 4</span><span class="big" id="laterYears">' + money(c.later) + " a year</span></div></div>" +
+    '<div class="lines">' +
+    '<div class="line"><span>License<small>Once per four-year term</small></span><span class="amt">' + money(LICENSE) + "</span></div>" +
+    '<div class="line"><span>Refundable deposit</span><span class="amt">' + money(c.deposit) + "</span></div>" +
+    '<div class="line"><span>Annual fee<small>' + c.sqft + " sq ft x " + money(c.rate) + '</small></span><span class="amt" id="annualFee">' + money(c.consent) + "</span></div>" +
+    (c.road ? '<div class="line"><span>Hearing notice<small>May no longer apply</small><button type="button" class="chip-btn" data-action="why" data-rule="r3" aria-label="Pages disagree. Why this label?"><span class="chip warn">' + icon("alert", 14) + 'Pages disagree</span></button></span><span class="amt">$500 to $900</span></div>' : "") + "</div>" +
+    readLine() + "<div>" + srcLinks(["s2"]) + "</div></section>";
+  h += '<section class="card"><h3 class="qtitle">Also required, not in the total</h3><ul class="plain"><li>General liability insurance of $1M per occurrence and $2M aggregate, naming the City as additional insured</li>' + (a.alcohol === "yes" ? "<li>Liquor liability insurance of $1M, because you serve alcohol</li>" : "") + "<li>Workers' compensation and disability coverage</li></ul>" + (a.alcohol === "yes" ? '<p class="sub">Serving alcohol outside takes a separate application to the State Liquor Authority.</p>' : "") + "</section>";
+  return h;
+}
+function panelRules(){
+  var h = '<section class="card"><h2 class="h2">How long it takes</h2><div class="wait"><div><p class="cap">City page says up to</p><p class="fig">6 <span>months</span></p><p class="cap">for review</p></div><div class="meas"><p class="cap">Measured median</p><p class="fig">19.7 <span>months</span></p><p class="cap">for applications filed in 2024</p></div></div><p class="sub">Approvals sped up from February 2026. This is a record, not a forecast.</p><p class="readline">' + icon("clock", 14) + "Comptroller data runs through June 15, 2026</p><div>" + srcLinks(["s1", "s6"]) + "</div></section>";
+  RULES.forEach(function(r){
+    h += '<section class="card rule' + (state.flashRule === r.id ? " flash" : "") + '" id="rule-' + r.id + '"><h3 class="rt" title="' + esc(r.title) + '">' + esc(r.title) + "</h3>" + chip(r.status) + '<p class="rs">' + esc(r.summary) + '</p><button type="button" class="link-btn" data-action="why" data-rule="' + r.id + '"><span class="qm">' + icon("q", 12, 3) + "</span>Why this label?</button></section>";
+  });
+  return h + readLine();
+}
+function panelChecklist(a){
+  var need = neededDocs(a), skip = skippedDocs(a);
+  var h = '<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 class="h2">Documents to upload</h2><span class="count" id="readyCount" aria-live="polite">' + readyCount(a) + " of " + need.length + " ready</span></div><div>" +
+    need.map(function(d, i){ var on = !!state.checked[d.id]; return '<div class="doc"><span class="dn">' + (i + 1) + '</span><span class="dl">' + esc(d.label) + (d.hint ? "<small>" + esc(d.hint) + "</small>" : "") + '</span><button type="button" class="cbx" role="checkbox" aria-checked="' + on + '" aria-label="' + esc(d.label) + ' ready" data-action="toggle-doc" data-doc="' + d.id + '"><span>' + (on ? icon("check", 14, 3) : "") + "</span></button></div>"; }).join("") + "</div></section>";
+  h += '<section class="card"><h3 class="qtitle">Have these ready</h3><ul class="plain">' + READY_ITEMS.map(function(x){ return "<li>" + x + "</li>"; }).join("") + "</ul></section>";
+  h += '<section class="card"><h3 class="qtitle">Not needed for you</h3><div>' + skip.map(function(d){ return '<div class="doc"><span class="dl">' + esc(d.label) + "<small>" + esc(d.reason) + "</small></span></div>"; }).join("") + "</div>" + readLine() + "<div>" + srcLinks(["s4"]) + "</div></section>";
+  return h;
+}
+function readTime(iso){ var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); }
+function threadSources(list){
+  var ok = (list || []).filter(function(s){ return s && /^https?:\/\//.test(s.url); });
+  if (!ok.length) return "";
+  return "<div>" + ok.map(function(s){ return '<a class="src blk" href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + icon("ext", 14) + "</a>"; }).join("") + "</div>";
+}
+function threadMeta(t){ return (t.readAt ? '<p class="readline">' + icon("clock", 14) + "Read from city pages on " + esc(readTime(t.readAt)) + "</p>" : "") + threadSources(t.sources); }
+function followBlock(){
+  var h = '<section class="card" id="followCard"><h2 class="h2">Ask a follow-up</h2>';
+  h += state.thread.map(function(t){ return '<div class="qa"><p class="q">' + esc(t.question) + "</p>" + chip(t.status) + '<p class="a">' + esc(t.answer) + "</p>" + threadMeta(t) + "</div>"; }).join("");
+  if (state.followPending) h += '<div class="qa" role="status"><p class="q">' + esc(state.followPending) + '</p><div class="pending"><span class="node"></span><span>Checking the pages I read</span></div></div>';
+  h += '<div class="rows">' + SUGGESTED.map(function(s, i){ return '<button type="button" class="rowbtn" style="min-height:52px" data-action="suggest" data-i="' + i + '"><span class="rtxt">' + esc(s) + '</span><span class="chev">' + icon("chev", 18) + "</span></button>"; }).join("") + "</div>";
+  h += '<form class="ask-row" data-form="follow"><div class="field" style="min-width:0"><label for="follow">Your question</label><input class="input" id="follow" type="text" autocomplete="off" data-input="follow" value="' + esc(state.followDraft) + '"></div><button type="submit" class="send" aria-label="Ask">' + icon("send", 20, 2.500) + "</button></form></section>";
+  return h;
+}
+function viewAnswer(){
+  var a = state.answers, tabs = [["eligibility", "Eligibility"], ["cost", "Cost"], ["rules", "Rules"], ["checklist", "Checklist"]];
+  var panel = state.activeTab === "eligibility" ? panelEligibility(a) : state.activeTab === "cost" ? panelCost(a) : state.activeTab === "rules" ? panelRules() : panelChecklist(a);
+  return '<div class="app-body"><div class="top"><div><h1 class="h1">Your answer</h1><div style="margin-top:4px">' + readLine() + "</div></div>" +
+    '<div><p class="lbl">Based on</p><div class="assume">' +
+    '<button type="button" class="achip" data-action="chip-edit" data-q="q1">' + esc(TYPE_LABEL[a.cafeType]) + icon("edit", 14) + "</button>" +
+    '<button type="button" class="achip" data-action="chip-edit" data-q="q2">' + (a.sqft || 0) + " sq ft" + icon("edit", 14) + "</button>" +
+    '<button type="button" class="achip" data-action="chip-edit" data-q="q3">' + (a.sector === "unsure" ? "Sector not set" : "Sector " + a.sector) + icon("edit", 14) + "</button>" +
+    '<button type="button" class="achip" data-action="chip-edit" data-q="q4">' + (a.alcohol === "yes" ? "Serves alcohol" : "No alcohol") + icon("edit", 14) + "</button></div></div>" +
+    '<div class="tabs" role="tablist">' + tabs.map(function(t){ return '<button type="button" class="tab" role="tab" id="tab-' + t[0] + '" aria-selected="' + (state.activeTab === t[0]) + '" aria-controls="panel" data-action="tab" data-tab="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div></div>" +
+    '<div class="panel" id="panel" role="tabpanel" aria-labelledby="tab-' + state.activeTab + '" data-tabname="' + state.activeTab + '">' + panel + "</div>" + followBlock() + "</div>" +
+    '<div class="app-footer">' + cta("build-summary", "Build my summary") + legal() + "</div>";
+}
+function summaryText(){
+  var a = state.answers, e = eligibility(a), c = cost(a), need = neededDocs(a), L = [];
+  L.push("Outdoor dining summary");
+  L.push("Read from city pages on " + READ_AT + ". Unofficial. Information only, not legal advice.");
+  L.push("");
+  L.push("What you are applying for: " + TYPE_LABEL[a.cafeType] + " cafe, " + a.length + " ft by " + a.width + " ft (" + (a.sqft || 0) + " sq ft), " + (a.sector === "unsure" ? "sector not set" : "sector " + a.sector) + ", " + (a.alcohol === "yes" ? "serves alcohol" : "no alcohol") + ".");
+  L.push("Eligibility: " + e.label + "." + (e.fails.length ? " Not met: " + e.fails.join("; ") + "." : ""));
+  if (c.ready) { L.push("Cost: Year 1 " + yearOneText(c) + ". Years 2 to 4 " + money(c.later) + " a year. Insurance is extra." + (c.road ? " The $500 to $900 hearing notice may no longer apply." : "")); } else { L.push("Cost: not calculated yet."); }
+  L.push("Rules to watch:");
+  RULES.forEach(function(r){ L.push("  " + r.title + ": " + r.status + "."); });
+  L.push("Wait: the city page says up to 6 months. The measured median was 19.7 months for applications filed in 2024.");
+  L.push("Documents: " + readyCount(a) + " of " + need.length + " ready. " + need.map(function(d){ return d.label; }).join(", ") + ".");
+  L.push("Who to contact: program " + PROGRAM_EMAIL + ". Health Department permit records " + HEALTH_PHONE + ".");
+  L.push("Apply on the city's portal: " + PORTAL);
+  return L.join("\n");
+}
+function viewSummary(){
+  var a = state.answers, e = eligibility(a), c = cost(a), need = neededDocs(a);
+  var ecls = e.key === "pass" ? "ok" : e.key === "fail" ? "bad" : "warn", eic = e.key === "pass" ? "checkCircle" : e.key === "fail" ? "x" : "alert";
+  return '<div class="app-body"><div class="top" style="padding-bottom:16px;margin-bottom:4px"><h1 class="h1">Your summary</h1>' + readLine() + "</div>" +
+    '<section class="card"><h2 class="qtitle">What you are applying for</h2><p class="body14">' + esc(TYPE_LABEL[a.cafeType]) + " cafe, " + a.length + " ft by " + a.width + " ft (" + (a.sqft || 0) + " sq ft), " + (a.sector === "unsure" ? "sector not set" : "sector " + a.sector) + ", " + (a.alcohol === "yes" ? "serves alcohol" : "no alcohol") + ".</p></section>" +
+    '<section class="card"><h2 class="qtitle">Eligibility</h2><span class="chip ' + ecls + '">' + icon(eic, 14) + e.label + "</span></section>" +
+    '<section class="card"><h2 class="qtitle">Cost</h2>' + (c.ready ? '<div class="lines"><div class="line"><span>Year 1</span><span class="amt">' + yearOneText(c) + '</span></div><div class="line"><span>Years 2 to 4</span><span class="amt">' + money(c.later) + ' a year</span></div></div><p class="sub">Insurance is extra.' + (c.road ? " The hearing notice may no longer apply." : "") + "</p>" : '<p class="body14">Not calculated yet. Set the size and sector to see a total.</p>') + "</section>" +
+    '<section class="card"><h2 class="qtitle">Rules to watch</h2><div>' + RULES.map(function(r){ return '<div class="doc" style="min-height:48px"><span class="dl">' + esc(r.title) + "</span>" + chip(r.status) + "</div>"; }).join("") + '</div><p class="sub">Wait: the city page says up to 6 months. The measured median was 19.7 months for applications filed in 2024.</p></section>' +
+    '<section class="card"><h2 class="qtitle">Documents</h2><p class="body14">' + readyCount(a) + " of " + need.length + " ready</p></section>" +
+    '<section class="card"><h2 class="qtitle">Who to contact</h2><p class="body14">Program: <a class="src" href="mailto:' + PROGRAM_EMAIL + '">' + PROGRAM_EMAIL + '</a></p><p class="body14">Health Department permit records: ' + HEALTH_PHONE + "</p></section>" +
+    '<section class="card"><a class="btn btn-secondary" href="' + PORTAL + '" target="_blank" rel="noopener">Open the city\'s application portal' + icon("ext", 16) + '</a><p class="sub">You apply and pay on the city\'s site. This helper does not submit anything.</p></section>' +
+    (state.copyState === "failed" ? '<section class="card"><div class="field"><label for="sumtxt">Copy is blocked here. Select the text below and copy it.</label><textarea id="sumtxt" class="sumtxt" readonly>' + esc(summaryText()) + "</textarea></div></section>" : "") +
+    '<button type="button" class="link-btn" style="align-self:center" data-action="start-over">Start over</button></div>' +
+    '<div class="app-footer">' + cta("copy-summary", state.copyState === "copied" ? "Copied" : "Copy summary", "copy") + legal() + "</div>";
+}
+
+/* ---------- sheets, toast, demo ---------- */
+function demoControls(){
+  var states = [["normal", "Normal"], ["loading", "Loading"], ["sourceDown", "Source down"], ["empty", "Empty"]];
+  var jumps = [["clean", "Clean answer"], ["disagree", "Pages disagree"], ["cannot", "Cannot tell"], ["notpub", "Rules not published"]];
+  return '<div><h2 class="qtitle">Demo controls</h2><p class="sub">For reviewers. Not part of the product.</p></div>' +
+    '<div class="demo-group"><p class="body14" style="font-weight:700">Screen state</p>' + states.map(function(s){ return '<button type="button" class="demo-btn" aria-pressed="' + (state.demoState === s[0]) + '" data-action="demo-state" data-v="' + s[0] + '">' + s[1] + "</button>"; }).join("") + "</div>" +
+    '<div class="demo-group"><p class="body14" style="font-weight:700">Jump to</p>' + jumps.map(function(j){ return '<button type="button" class="demo-btn" data-action="jump" data-v="' + j[0] + '">' + j[1] + "</button>"; }).join("") + "</div>" +
+    '<p class="demo-state">stage: ' + state.stage + "<br>activeTab: " + state.activeTab + "<br>demoState: " + state.demoState + "</p>";
+}
+function sheetHtml(){
+  var s = state.sheet; if (!s) return "";
+  var title = "", inner = "";
+  if (s.type === "question") { title = Q_TITLES[s.q]; inner = qBlock(s.q, state.answers, true); }
+  if (s.type === "rule") {
+    var r = RULES.filter(function(x){ return x.id === state.openRuleId; })[0];
+    title = r.title;
+    inner = chip(r.status) + '<p class="body14">' + esc(r.detail) + '</p><p class="body14"><b>Why this label:</b> ' + esc(r.why) + "</p>" +
+      (r.id === "r3" ? '<div class="cmp"><div><b>What the city page says</b>A hearing for every roadway cafe, and a $500 to $900 notice cost.</div><div class="b"><b>What voters approved on Nov 3</b>Hearings are optional. No start date found.</div></div><p class="body14">I can\'t tell you which applies to an application filed today. Ask the program: <a class="src" href="mailto:' + PROGRAM_EMAIL + '">' + PROGRAM_EMAIL + "</a></p>" : "") +
+      '<div class="band"></div><p class="lbl" style="margin-bottom:0">Sources</p>' + r.sources.map(function(id){ var x = SOURCES[id]; return '<div class="srcitem"><span class="sn">' + esc(x.name) + (x.date ? ", " + x.date : "") + '</span><span class="readline">' + icon("clock", 14) + "Read " + READ_AT + '</span><a class="src link-btn" href="' + x.url + '" target="_blank" rel="noopener">Open source' + icon("ext", 14) + "</a></div>"; }).join("");
+  }
+  if (s.type === "demo") { title = "Demo controls"; inner = demoControls().replace(/^<div><h2[^]*?<\/div>/, '<p class="sub">For reviewers. Not part of the product.</p>'); }
+  return '<div class="overlay" data-action="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="grab" aria-hidden="true"></div><div class="sheet-head"><h2 class="h2">' + esc(title) + '</h2><button type="button" class="icon-btn" data-action="close-sheet" aria-label="Close" id="sheetClose">' + icon("x", 20) + "</button></div>" + inner + "</div></div>";
+}
+function toastHtml(){ return state.toast ? '<div class="toast" role="status"><span class="tx">' + icon("checkCircle", 18) + esc(state.toast) + '</span><button type="button" data-action="undo">Undo</button></div>' : ""; }
+
+/* ---------- render ---------- */
+var device = document.getElementById("device"), demoPanel = document.getElementById("demoPanel");
+function render(){
+  var body = device.querySelector(".app-body"), keep = body && lastStage === state.stage ? body.scrollTop : 0;
+  var view = state.stage === "ask" ? viewAsk() : state.stage === "details" ? viewDetails() : state.stage === "reading" ? viewReading() : state.stage === "answer" ? viewAnswer() : viewSummary();
+  device.innerHTML = header() + view + toastHtml() + sheetHtml();
+  demoPanel.innerHTML = demoControls();
+  var nb = device.querySelector(".app-body"); if (nb) nb.scrollTop = keep;
+  var pn = document.getElementById("panel"); if (pn && lastStage === state.stage && lastTab === state.activeTab) pn.style.animation = "none";
+  var sheetKey = state.sheet ? state.sheet.type + (state.sheet.q || "") + (state.openRuleId || "") : null, sh = device.querySelector(".sheet"); if (sh && sheetKey === lastSheet) sh.style.animation = "none";
+  lastStage = state.stage; lastTab = state.activeTab; lastSheet = sheetKey;
+  if (state.sheet) { var c = document.getElementById("sheetClose"); if (c && !device.querySelector(".sheet").contains(document.activeElement)) c.focus({ preventScroll: true }); }
+  else if (focusSel) { var el = document.querySelector(focusSel); if (el) el.focus({ preventScroll: true }); }
+  if (afterRender) { var fn = afterRender; afterRender = null; fn(); }
+}
+function scrollToEl(id){ var el = document.getElementById(id), body = device.querySelector(".app-body"); if (el && body) body.scrollTop = Math.max(0, el.offsetTop - body.offsetTop - 12); }
+
+/* ---------- actions ---------- */
+function setStage(s){ state.stage = s; state.sheet = null; state.openRuleId = null; state.toast = null; state.lastChange = null; clearTimeout(timers.toast); }
+function clearReading(){ if (timers.reading) { clearInterval(timers.reading); timers.reading = null; } }
+function startReading(){
+  clearReading(); setStage("reading"); state.readingStep = 0; render();
+  timers.reading = setInterval(function(){
+    if (state.stage !== "reading") { clearReading(); return; }
+    var last = READING_LINES.length - 1;
+    if (state.demoState === "loading" && state.readingStep >= last - 1) return;
+    if (state.readingStep < last) { state.readingStep += 1; render(); return; }
+    clearReading(); setStage("answer"); state.activeTab = "eligibility"; render();
+  }, 700);
+}
+function showToast(msg){ state.toast = msg; clearTimeout(timers.toast); timers.toast = setTimeout(function(){ state.toast = null; state.lastChange = null; render(); }, 5000); }
+function applyChange(field, patch){
+  var prev = {}; Object.keys(patch).forEach(function(k){ prev[k] = state.answers[k]; });
+  var same = Object.keys(patch).every(function(k){ return String(prev[k]) === String(patch[k]); });
+  Object.assign(state.answers, patch);
+  state.answers.sqft = state.answers.length * state.answers.width;
+  if (!same) { state.lastChange = { field: field, previous: prev }; showToast("Updated."); }
+}
+function undo(){
+  if (!state.lastChange) return;
+  Object.assign(state.answers, state.lastChange.previous);
+  state.answers.sqft = state.answers.length * state.answers.width;
+  state.lastChange = null; state.toast = null; clearTimeout(timers.toast);
+}
+function coerce(field, value){ return field === "sector" && value !== "unsure" ? Number(value) : value; }
+// Follow-ups go to /api/ask (Tavily + Claude). If it fails or isn't set up,
+// fall back to the saved prototype answer so the demo never dead-ends.
+function ask(q){
+  q = (q || "").trim(); if (!q || state.followPending) return;
+  state.followPending = q; state.followDraft = ""; afterRender = function(){ var b = device.querySelector(".app-body"); if (b) b.scrollTop = b.scrollHeight; }; render();
+  var token = ++askSeq;
+  function finish(r){
+    if (token !== askSeq) return;
+    state.thread.push({ question: q, answer: r.answer, status: r.status, sources: r.sources || [], readAt: r.readAt || null });
+    state.followPending = null; afterRender = function(){ var b = device.querySelector(".app-body"); if (b) b.scrollTop = b.scrollHeight; }; render();
+  }
+  fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) })
+    .then(function(res){ if (!res.ok) throw new Error("ask returned " + res.status); return res.json(); })
+    .then(function(r){ if (!r || typeof r.answer !== "string" || !STATUS_STYLE[r.status]) throw new Error("unexpected answer shape"); finish(r); })
+    .catch(function(err){ console.warn("Live answer unavailable, showing the saved answer:", err); finish(answerFor(q)); });
+}
+function resetAll(){
+  clearReading(); Object.keys(timers).forEach(function(k){ if (k !== "reading") clearTimeout(timers[k]); });
+  askSeq++;
+  state.query = HAPPY_QUERY; state.answers = defaultAnswers(); state.activeTab = "eligibility"; state.openRuleId = null; state.checked = {}; state.thread = [];
+  state.lastChange = null; state.toast = null; state.sheet = null; state.askError = false; state.followDraft = ""; state.followPending = null; state.copyState = "idle"; state.retrying = false; state.flashRule = null;
+}
+function jump(v){
+  resetAll(); state.demoState = "normal"; state.stage = "answer";
+  if (v === "disagree") { Object.assign(state.answers, { cafeType: "roadwayYearRound", length: 20, width: 8, sqft: 160 }); state.activeTab = "rules"; state.flashRule = "r3"; afterRender = function(){ scrollToEl("rule-r3"); }; clearTimeout(timers.flash); timers.flash = setTimeout(function(){ state.flashRule = null; render(); }, 2400); }
+  if (v === "cannot") { state.answers.locationClear = "unsure"; state.activeTab = "eligibility"; }
+  if (v === "notpub") { Object.assign(state.answers, { cafeType: "roadwayYearRound", length: 20, width: 8, sqft: 160 }); state.activeTab = "rules"; var r = answerFor(SUGGESTED[0]); state.thread = [{ question: SUGGESTED[0], answer: r.answer, status: r.status }]; afterRender = function(){ scrollToEl("followCard"); }; }
+}
+function setDemo(v){
+  state.demoState = v; state.retrying = false;
+  if (v === "loading") { startReading(); return true; }
+  if (v === "empty") { clearReading(); resetAll(); state.demoState = "empty"; state.stage = "ask"; state.query = ""; }
+  if (v === "sourceDown") { clearReading(); if (state.stage !== "answer") state.stage = "answer"; state.activeTab = "cost"; state.sheet = null; }
+  if (v === "normal" && state.stage === "reading" && !timers.reading) { startReading(); return true; }
+  return false;
+}
+function copySummary(){
+  var text = summaryText();
+  function ok(){ state.copyState = "copied"; render(); clearTimeout(timers.copy); timers.copy = setTimeout(function(){ state.copyState = "idle"; render(); }, 2000); }
+  function fail(){ state.copyState = "failed"; afterRender = function(){ var t = document.getElementById("sumtxt"); if (t) { t.focus(); t.select(); } }; render(); }
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, fail); } else { fail(); } } catch (e) { fail(); }
+}
+function selectorFor(el){ var s = ""; Object.keys(el.dataset).forEach(function(k){ s += "[data-" + k.replace(/[A-Z]/g, function(m){ return "-" + m.toLowerCase(); }) + '="' + el.dataset[k] + '"]'; }); return s || null; }
+
+document.addEventListener("click", function(ev){
+  var el = ev.target.closest("[data-action]"); if (!el) return;
+  var act = el.dataset.action, a = state.answers;
+  if (act === "overlay") { if (ev.target !== el) return; act = "close-sheet"; }
+  if (act !== "close-sheet" && act !== "open-demo") focusSel = selectorFor(el);
+  switch (act) {
+    case "example": { var ex = EXAMPLES[Number(el.dataset.i)]; state.query = ex.text; Object.assign(a, ex.preset); a.sqft = a.length * a.width; state.askError = false; break; }
+    case "check-options": if (!state.query.trim()) { state.askError = true; afterRender = function(){ var q = document.getElementById("query"); if (q) q.focus(); }; } else { state.askError = false; if (state.demoState === "empty") state.demoState = "normal"; setStage("details"); } break;
+    case "back": clearReading(); setStage(state.stage === "details" ? "ask" : state.stage === "summary" ? "answer" : "details"); if (state.demoState === "loading") state.demoState = "normal"; break;
+    case "opt": {
+      var field = el.dataset.field, val = coerce(field, el.dataset.value), patch = {}; patch[field] = val;
+      if (state.stage === "answer") { applyChange(field, patch); state.sheet = null; }
+      else { a[field] = val; var card = el.closest(".card"), single = card && card.querySelectorAll("[role=radiogroup]").length === 1; if (single && card.nextElementSibling && card.nextElementSibling.id) { var nid = card.nextElementSibling.id; afterRender = function(){ var n = document.getElementById(nid); if (n) n.scrollIntoView({ block: "nearest", behavior: "smooth" }); }; } }
+      break; }
+    case "see-answer": startReading(); return;
+    case "tab": state.activeTab = el.dataset.tab; break;
+    case "chip-edit": state.sheet = { type: "question", q: el.dataset.q }; state.sheetSize = { length: a.length, width: a.width }; break;
+    case "save-size": applyChange("size", { length: state.sheetSize.length || 0, width: state.sheetSize.width || 0 }); state.sheet = null; break;
+    case "undo": undo(); break;
+    case "why": state.openRuleId = el.dataset.rule; state.sheet = { type: "rule" }; break;
+    case "close-sheet": state.sheet = null; state.openRuleId = null; break;
+    case "toggle-doc": state.checked[el.dataset.doc] = !state.checked[el.dataset.doc]; break;
+    case "suggest": ask(SUGGESTED[Number(el.dataset.i)]); return;
+    case "build-summary": state.copyState = "idle"; setStage("summary"); break;
+    case "copy-summary": copySummary(); return;
+    case "start-over": resetAll(); state.demoState = "normal"; state.stage = "ask"; break;
+    case "change-answers": setStage("details"); break;
+    case "retry-source": state.retrying = true; clearTimeout(timers.retry); timers.retry = setTimeout(function(){ state.demoState = "normal"; state.retrying = false; render(); }, 1500); break;
+    case "open-demo": state.sheet = { type: "demo" }; break;
+    case "demo-state": { var wasSheet = state.sheet && state.sheet.type === "demo"; if (setDemo(el.dataset.v)) return; if (wasSheet) state.sheet = null; break; }
+    case "jump": jump(el.dataset.v); break;
+    default: return;
+  }
+  render();
+});
+document.addEventListener("input", function(ev){
+  var el = ev.target, k = el.dataset && el.dataset.input; if (!k) return;
+  if (k === "query") { state.query = el.value; if (state.askError && el.value.trim()) { state.askError = false; var e = document.getElementById("askErr"); if (e) e.hidden = true; } return; }
+  if (k === "follow") { state.followDraft = el.value; return; }
+  var n = Math.max(0, Math.min(200, parseFloat(el.value) || 0));
+  if (k === "length" || k === "width") { state.answers[k] = n; state.answers.sqft = state.answers.length * state.answers.width; var live = document.getElementById("sqftLive"); if (live) live.textContent = state.answers.sqft + " sq ft"; return; }
+  if (k === "sheetlength" || k === "sheetwidth") { state.sheetSize[k === "sheetlength" ? "length" : "width"] = n; var l2 = document.getElementById("sheetsqftLive"); if (l2) l2.textContent = state.sheetSize.length * state.sheetSize.width + " sq ft"; }
+});
+document.addEventListener("submit", function(ev){ ev.preventDefault(); if (ev.target.dataset.form === "follow") { focusSel = "#follow"; ask(state.followDraft); } });
+document.addEventListener("keydown", function(ev){ if (ev.key === "Escape" && state.sheet) { state.sheet = null; state.openRuleId = null; render(); } });
+
+window.__helper = { state: state, consentFee: consentFee, cost: cost, eligibility: eligibility };
+render();
+})();
+</script>
+</body>
+</html>

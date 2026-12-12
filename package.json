@@ -1,0 +1,16 @@
+{
+  "name": "outdoor-dining-helper",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
+    "@tavily/core": "1.1.0",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
+  }
+}
