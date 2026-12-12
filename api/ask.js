@@ -52,6 +52,11 @@ const AnswerSchema = z.object({
   source_urls: z.array(z.string()),
 });
 
+// Keys pasted into a dashboard often pick up spaces, line breaks or quote marks.
+function envKey(name) {
+  return (process.env[name] || "").trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
 function formatResults(results) {
   return results
     .map((r, i) => {
@@ -63,7 +68,7 @@ function formatResults(results) {
 }
 
 async function searchCityPages(question) {
-  const tv = tavily({ apiKey: process.env.TAVILY_API_KEY });
+  const tv = tavily({ apiKey: envKey("TAVILY_API_KEY") });
   const query = `${question} NYC outdoor dining`.slice(0, 380);
 
   const official = await tv.search(query, {
@@ -86,7 +91,7 @@ async function searchCityPages(question) {
 }
 
 export async function POST(request) {
-  if (!process.env.TAVILY_API_KEY || !process.env.ANTHROPIC_API_KEY) {
+  if (!envKey("TAVILY_API_KEY") || !envKey("ANTHROPIC_API_KEY")) {
     return Response.json({ error: "missing_keys" }, { status: 503 });
   }
 
@@ -104,7 +109,7 @@ export async function POST(request) {
   try {
     const results = await searchCityPages(question);
 
-    const client = new Anthropic();
+    const client = new Anthropic({ apiKey: envKey("ANTHROPIC_API_KEY") });
     const response = await client.beta.messages.parse({
       model: MODEL,
       max_tokens: 16000,
