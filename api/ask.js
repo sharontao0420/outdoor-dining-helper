@@ -147,6 +147,13 @@ export async function POST(request) {
     });
   } catch (err) {
     console.error("ask failed:", err?.status ?? "", err?.message ?? err);
+    if (err?.status === 401 || /unauthorized|api key/i.test(String(err?.message))) {
+      // Describe each key's shape so a bad paste can be diagnosed. Never log the key itself.
+      for (const [name, prefix] of [["TAVILY_API_KEY", "tvly-"], ["ANTHROPIC_API_KEY", "sk-ant-"]]) {
+        const k = envKey(name);
+        console.error(`key shape ${name}: length ${k.length}, starts with ${prefix} ${k.startsWith(prefix)}, contains "=" ${k.includes("=")}, contains whitespace ${/\s/.test(k)}`);
+      }
+    }
     return Response.json({ error: "upstream_failed" }, { status: 502 });
   }
 }
